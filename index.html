@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Content Summarizer & Keyword Extractor</title>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+    /* Animated gradient background */
+    body {
+        font-family: 'Roboto', sans-serif;
+        margin: 0;
+        padding: 0;
+        min-height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        background: linear-gradient(-45deg, #020024, #090979, #00d4ff, #ff00c8);
+        background-size: 400% 400%;
+        animation: gradientBG 15s ease infinite;
+        color: #fff;
+        flex-direction: column;
+    }
+    @keyframes gradientBG {
+        0% {background-position: 0% 50%;}
+        50% {background-position: 100% 50%;}
+        100% {background-position: 0% 50%;}
+    }
+
+    .container {
+        background-color: rgba(0,0,0,0.7);
+        border-radius: 15px;
+        padding: 40px;
+        width: 90%;
+        max-width: 800px;
+        text-align: center;
+        box-shadow: 0 8px 30px rgba(0,0,0,0.5);
+        animation: fadeIn 1s ease forwards;
+        opacity: 0;
+    }
+
+    @keyframes fadeIn {
+        to {opacity: 1;}
+    }
+
+   h1 {
+    margin-bottom: 30px;
+    font-size: 2.5em;
+    font-weight: 700;
+
+    /* Gradient text compatible with modern browsers */
+    background: linear-gradient(90deg, #ff00c8, #00d4ff);
+    background-clip: text; /* standard */
+    -webkit-background-clip: text; /* webkit */
+    color: transparent; /* fallback */
+    -webkit-text-fill-color: transparent; /* required for Chrome/Safari/Edge */
+
+    animation: textGlow 2s ease infinite alternate;
+}
+
+
+    @keyframes textGlow {
+        from {text-shadow: 0 0 5px #ff00c8;}
+        to {text-shadow: 0 0 20px #00d4ff;}
+    }
+
+    textarea {
+        width: calc(100% - 20px);
+        height: 200px;
+        padding: 15px;
+        margin-bottom: 25px;
+        border: none;
+        border-radius: 10px;
+        font-size: 1em;
+        resize: vertical;
+        font-family: 'Roboto', sans-serif;
+        box-sizing: border-box;
+        outline: none;
+        transition: box-shadow 0.3s ease;
+    }
+    textarea:focus {
+        box-shadow: 0 0 15px #00d4ff;
+    }
+
+    button {
+        background: linear-gradient(45deg, #ff00c8, #00d4ff);
+        color: white;
+        padding: 14px 25px;
+        border: none;
+        border-radius: 12px;
+        font-size: 1.1em;
+        cursor: pointer;
+        font-weight: 500;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+    }
+    button:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 8px 25px rgba(0,212,255,0.6);
+    }
+    button:disabled {
+        background-color: #555;
+        cursor: not-allowed;
+        transform: none;
+        box-shadow: none;
+    }
+
+    .results {
+        margin-top: 35px;
+        text-align: left;
+        border-top: 1px solid rgba(255,255,255,0.2);
+        padding-top: 30px;
+        opacity: 0;
+        animation: fadeInResults 1s ease forwards;
+        animation-delay: 0.5s;
+    }
+    @keyframes fadeInResults {
+        to {opacity: 1;}
+    }
+
+    .results h2 {
+        font-size: 1.8em;
+        margin-bottom: 15px;
+        color: #00d4ff;
+    }
+    .results p, .results ul {
+        font-size: 1.1em;
+        line-height: 1.6;
+        color: #eee;
+    }
+    .results ul {
+        list-style: none;
+        padding: 0;
+    }
+    .results ul li {
+        background-color: rgba(255,255,255,0.1);
+        padding: 10px 15px;
+        border-radius: 6px;
+        margin-bottom: 10px;
+        border-left: 4px solid #ff00c8;
+        transition: transform 0.2s ease;
+    }
+    .results ul li:hover {
+        transform: translateX(5px);
+    }
+
+    .error-message {
+        color: #ff4d4d;
+        margin-top: 20px;
+        font-weight: bold;
+    }
+    .loading-indicator {
+        margin-top: 20px;
+        font-size: 1.2em;
+        color: #00d4ff;
+        animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse {
+        0% {opacity: 0.5;}
+        50% {opacity: 1;}
+        100% {opacity: 0.5;}
+    }
+</style>
+</head>
+<body>
+<div class="container">
+    <h1>Smart Content Summarizer & Keyword Extractor</h1>
+    <textarea id="inputText" placeholder="Paste your text here to summarize and extract keywords..."></textarea>
+    <button id="processBtn" onclick="processText()">Summarize & Extract</button>
+    <div id="loadingIndicator" class="loading-indicator" style="display: none;">Processing...</div>
+    <div id="errorMessage" class="error-message" style="display: none;"></div>
+    <div class="results">
+        <h2>Summary:</h2>
+        <p id="summaryOutput">Your summary will appear here.</p>
+        <h2>Keywords:</h2>
+        <ul id="keywordsOutput">
+            <li>Your keywords will appear here.</li>
+        </ul>
+    </div>
+</div>
+
+<script>
+async function processText() {
+    const inputText = document.getElementById('inputText').value;
+    const processBtn = document.getElementById('processBtn');
+    const summaryOutput = document.getElementById('summaryOutput');
+    const keywordsOutput = document.getElementById('keywordsOutput');
+    const loadingIndicator = document.getElementById('loadingIndicator');
+    const errorMessage = document.getElementById('errorMessage');
+
+    summaryOutput.textContent = 'Your summary will appear here.';
+    keywordsOutput.innerHTML = '<li>Your keywords will appear here.</li>';
+    errorMessage.style.display = 'none';
+
+    if (!inputText.trim()) {
+        errorMessage.textContent = "Please enter some text to summarize.";
+        errorMessage.style.display = 'block';
+        return;
+    }
+
+    processBtn.disabled = true;
+    loadingIndicator.style.display = 'block';
+
+    try {
+        const response = await fetch('http://127.0.0.1:8000/process-text', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ text: inputText }),
+        });
+
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.detail || 'Server error.');
+        }
+
+        const data = await response.json();
+        summaryOutput.textContent = data.summary;
+
+        keywordsOutput.innerHTML = '';
+        if (data.keywords) {
+            data.keywords.split(',').map(k => k.trim()).forEach(keyword => {
+                if (keyword) {
+                    const li = document.createElement('li');
+                    li.textContent = keyword;
+                    keywordsOutput.appendChild(li);
+                }
+            });
+        } else {
+            keywordsOutput.innerHTML = '<li>No keywords found.</li>';
+        }
+    } catch (error) {
+        console.error('Error:', error);
+        errorMessage.textContent = `Error: ${error.message}`;
+        errorMessage.style.display = 'block';
+        summaryOutput.textContent = 'Failed to get summary.';
+        keywordsOutput.innerHTML = '<li>Failed to get keywords.</li>';
+    } finally {
+        processBtn.disabled = false;
+        loadingIndicator.style.display = 'none';
+    }
+}
+</script>
+</body>
+</html>
